@@ -19,9 +19,10 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    }\n",
     "    if (!_matched) {\n"
     "      const _ruleMark = this.markEventState();\n"
-    "      try {\n"
-    "{{sequence}}        _matched = true;\n"
-    "      } catch (e) {\n"
+    "      let {{okVar}} = true;\n"
+    "{{sequence}}      if ({{okVar}}) {\n"
+    "        _matched = true;\n"
+    "      } else {\n"
     "        this.position = _ruleStart;\n"
     "        this.restoreEventState(_ruleMark);\n"
     "      }\n"
@@ -35,12 +36,12 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    }{{#unless @last}} else {{/unless}}\n"
     "    {{/each}}\n"
     "    else {\n"
-    "      throw new Error(`Expected one of: {{expected}}`);\n"
+    "      throw __BACKTRACK_ERROR;\n"
     "    }" },
   { "alternativesFailure",
     "    if (!_matched) self->failed = 1;\n",
     "    if (!_matched) {\n"
-    "      throw new Error(`Expected one of: {{count}} alternatives`);\n"
+    "      {{fail}}\n"
     "    }\n" },
   { "alternativesHeader",
     "    int _matched = 0;\n",
@@ -51,18 +52,17 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    this.consume('{{token}}');" },
   { "contextualLexicalDefault",
     "    if (!self->failed) maiaCC_expectContextualToken(self, {{token}});\n",
-    "    this.consumeContextual('{{token}}');\n" },
+    "    if (!this.consumeContextual('{{token}}')) { {{fail}} }\n" },
   { "contextualLexicalOneOrMore",
     "    if (!self->failed) maiaCC_expectContextualToken(self, {{token}});\n"
     "    while (maiaCC_matchContextualToken(self, {{token}})) {}\n",
-    "    this.consumeContextual('{{token}}');\n"
-    "    while (true) { const savePos = this.position; const saveMark = this.markEventState(); try { this.consumeContextual('{{token}}'); } catch (e) { this.position = savePos; this.restoreEventState(saveMark); break; } }\n" },
+    "    if (!this.consumeContextual('{{token}}')) { {{fail}} } else { while (true) { const savePos = this.position; const saveMark = this.markEventState(); if (!this.consumeContextual('{{token}}')) { this.position = savePos; this.restoreEventState(saveMark); break; } } }\n" },
   { "contextualLexicalOptional",
     "    maiaCC_matchContextualToken(self, {{token}});\n",
-    "    { const savePos = this.position; const saveMark = this.markEventState(); try { this.consumeContextual('{{token}}'); } catch (e) { this.position = savePos; this.restoreEventState(saveMark); } }\n" },
+    "    { const savePos = this.position; const saveMark = this.markEventState(); if (!this.consumeContextual('{{token}}')) { this.position = savePos; this.restoreEventState(saveMark); } }\n" },
   { "contextualLexicalZeroOrMore",
     "    while (maiaCC_matchContextualToken(self, {{token}})) {}\n",
-    "    while (true) { const savePos = this.position; const saveMark = this.markEventState(); try { this.consumeContextual('{{token}}'); } catch (e) { this.position = savePos; this.restoreEventState(saveMark); break; } }\n" },
+    "    while (true) { const savePos = this.position; const saveMark = this.markEventState(); if (!this.consumeContextual('{{token}}')) { this.position = savePos; this.restoreEventState(saveMark); break; } }\n" },
   { "emptyRule",
     "    /* empty production */\n",
     "    // Empty rule" },
@@ -81,16 +81,17 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "      if (!_matchedAlt) {\n"
     "        const _altStart = this.position;\n"
     "        const _altMark = this.markEventState();\n"
-    "        try {\n"
-    "{{sequence}}          _matchedAlt = true;\n"
-    "        } catch (e) {\n"
+    "        let {{okVar}} = true;\n"
+    "{{sequence}}        if ({{okVar}}) {\n"
+    "          _matchedAlt = true;\n"
+    "        } else {\n"
     "          this.position = _altStart;\n"
     "          this.restoreEventState(_altMark);\n"
     "        }\n"
     "      }\n" },
   { "groupAlternativesFailure",
     "      if (!_matchedAlternative) self->failed = 1;\n",
-    "      if (!_matchedAlt) { throw new Error('No group alternative matched'); }\n" },
+    "      if (!_matchedAlt) { {{fail}} }\n" },
   { "groupAlternativesHeader",
     "      int _matchedAlternative = 0;\n",
     "      let _matchedAlt = false;\n" },
@@ -123,8 +124,8 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "      while (true) {\n"
     "        const _loopStart = this.position;\n"
     "        const _loopMark = this.markEventState();\n"
-    "        try {\n"
-    "{{attempt}}        } catch (e) {\n"
+    "        let {{okVar}} = true;\n"
+    "{{attempt}}        if (!{{okVar}}) {\n"
     "          this.position = _loopStart;\n"
     "          this.restoreEventState(_loopMark);\n"
     "          break;\n"
@@ -132,7 +133,7 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "        if (this.position === _loopStart) break;\n"
     "        _count++;\n"
     "      }\n"
-    "      if (_count === 0) throw new Error('Expected at least one group match');\n"
+    "      if (_count === 0) { {{fail}} }\n"
     "    }\n" },
   { "groupOptional",
     "    if (!self->failed) {\n"
@@ -148,8 +149,8 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    {\n"
     "      const _optStart = this.position;\n"
     "      const _optMark = this.markEventState();\n"
-    "      try {\n"
-    "{{attempt}}      } catch (e) {\n"
+    "      let {{okVar}} = true;\n"
+    "{{attempt}}      if (!{{okVar}}) {\n"
     "        this.position = _optStart;\n"
     "        this.restoreEventState(_optMark);\n"
     "      }\n"
@@ -170,8 +171,8 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    while (true) {\n"
     "      const _loopStart = this.position;\n"
     "      const _loopMark = this.markEventState();\n"
-    "      try {\n"
-    "{{attempt}}      } catch (e) {\n"
+    "      let {{okVar}} = true;\n"
+    "{{attempt}}      if (!{{okVar}}) {\n"
     "        this.position = _loopStart;\n"
     "        this.restoreEventState(_loopMark);\n"
     "        break;\n"
@@ -409,6 +410,9 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "      let bestPattern = null;\n"
     "      let bestMatch = null;\n"
     "      const candidates = [];\n"
+    "      const remainingLen = this.input.length - this.position;\n"
+    "      let windowSize = remainingLen < 4096 ? remainingLen : 4096;\n"
+    "      let remainingInput = this.input.substring(this.position, this.position + windowSize);\n"
     "\n"
     "      const isGenericNameType = (type) => (\n"
     "        type === 'Name' || type === 'NameChar' || type === 'NameStartChar'\n"
@@ -423,7 +427,13 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "        }\n"
     "\n"
     "        const regex = pattern.regex;\n"
-    "        const match = this.input.substring(this.position).match(regex);\n"
+    "        let match = remainingInput.match(regex);\n"
+    "        while (match && match.index === 0 && match[0].length === windowSize && this.position + windowSize < this.input.length) {\n"
+    "          const nextWindowSize = windowSize * 2;\n"
+    "          windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;\n"
+    "          remainingInput = this.input.substring(this.position, this.position + windowSize);\n"
+    "          match = remainingInput.match(regex);\n"
+    "        }\n"
     "\n"
     "        if (match && match.index === 0 && match[0].length > 0) {\n"
     "          let effectivePattern = pattern;\n"
@@ -434,18 +444,30 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "            && this.currentTemplateBraceDepth() === 0) {\n"
     "            if (this.isTemplateSpanPattern(this.position, 'TemplateMiddle')) {\n"
     "              const templateMiddle = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateMiddle');\n"
-    "              const templateMatch = templateMiddle\n"
-    "                ? this.input.substring(this.position).match(templateMiddle.regex)\n"
+    "              let templateMatch = templateMiddle\n"
+    "                ? remainingInput.match(templateMiddle.regex)\n"
     "                : null;\n"
+    "              while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {\n"
+    "                const nextWindowSize = windowSize * 2;\n"
+    "                windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;\n"
+    "                remainingInput = this.input.substring(this.position, this.position + windowSize);\n"
+    "                templateMatch = remainingInput.match(templateMiddle.regex);\n"
+    "              }\n"
     "              if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {\n"
     "                effectivePattern = templateMiddle;\n"
     "                effectiveMatch = templateMatch;\n"
     "              }\n"
     "            } else if (this.isTemplateSpanPattern(this.position, 'TemplateTail')) {\n"
     "              const templateTail = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateTail');\n"
-    "              const templateMatch = templateTail\n"
-    "                ? this.input.substring(this.position).match(templateTail.regex)\n"
+    "              let templateMatch = templateTail\n"
+    "                ? remainingInput.match(templateTail.regex)\n"
     "                : null;\n"
+    "              while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {\n"
+    "                const nextWindowSize = windowSize * 2;\n"
+    "                windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;\n"
+    "                remainingInput = this.input.substring(this.position, this.position + windowSize);\n"
+    "                templateMatch = remainingInput.match(templateTail.regex);\n"
+    "              }\n"
     "              if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {\n"
     "                effectivePattern = templateTail;\n"
     "                effectiveMatch = templateMatch;\n"
@@ -560,12 +582,11 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    this.tokenPatterns = [" },
   { "lexicalDefault",
     "    if (!self->failed) maiaCC_expectToken(self, {{token}});\n",
-    "    this.consume('{{token}}');\n" },
+    "    if (!this.consume('{{token}}')) { {{fail}} }\n" },
   { "lexicalOneOrMore",
     "    if (!self->failed) maiaCC_expectToken(self, {{token}});\n"
     "    while (maiaCC_matchToken(self, {{token}})) {}\n",
-    "    this.consume('{{token}}');\n"
-    "    while (this.match('{{token}}')) { /* one or more */ }\n" },
+    "    if (!this.consume('{{token}}')) { {{fail}} } else { while (this.match('{{token}}')) { /* one or more */ } }\n" },
   { "lexicalOptional",
     "    maiaCC_matchToken(self, {{token}});\n",
     "    if (this.match('{{token}}')) { /* optional token matched */ }\n" },
@@ -589,7 +610,7 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "        }\n" },
   { "nonterminalDefault",
     "    if (!self->failed && !{{name}}(self)) self->failed = 1;\n",
-    "    this.parse{{name}}();\n" },
+    "    if (!this.parse{{name}}()) { {{fail}} }\n" },
   { "nonterminalOneOrMore",
     "    {\n"
     "      unsigned int _count = 0;\n"
@@ -607,22 +628,22 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "      }\n"
     "      if (_count == 0) self->failed = 1;\n"
     "    }\n",
-    "    let count = 0;\n"
-    "    while (true) {\n"
-    "      const savePos = this.position;\n"
-    "      const saveMark = this.markEventState();\n"
-    "      try {\n"
-    "        this.parse{{name}}();\n"
+    "    {\n"
+    "      let count = 0;\n"
+    "      while (true) {\n"
+    "        const savePos = this.position;\n"
+    "        const saveMark = this.markEventState();\n"
+    "        if (!this.parse{{name}}()) {\n"
+    "          this.position = savePos;\n"
+    "          this.restoreEventState(saveMark);\n"
+    "          break;\n"
+    "        }\n"
     "{{boundaryCheck}}        if (this.position === savePos) break;\n"
     "        count++;\n"
-    "      } catch(e) {\n"
-    "        this.position = savePos;\n"
-    "        this.restoreEventState(saveMark);\n"
-    "        break;\n"
     "      }\n"
-    "    }\n"
-    "    if (count === 0) {\n"
-    "      throw new Error('Expected at least one {{name}}');\n"
+    "      if (count === 0) {\n"
+    "        {{fail}}\n"
+    "      }\n"
     "    }\n" },
   { "nonterminalOptional",
     "    if (!self->failed) {\n"
@@ -638,9 +659,7 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    {\n"
     "      const savePos = this.position;\n"
     "      const saveMark = this.markEventState();\n"
-    "      try {\n"
-    "        this.parse{{name}}();\n"
-    "      } catch(e) {\n"
+    "      if (!this.parse{{name}}()) {\n"
     "        this.position = savePos;\n"
     "        this.restoreEventState(saveMark);\n"
     "      }\n"
@@ -660,14 +679,12 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    while (true) {\n"
     "      const savePos = this.position;\n"
     "      const saveMark = this.markEventState();\n"
-    "      try {\n"
-    "        this.parse{{name}}();\n"
-    "{{boundaryCheck}}        if (this.position === savePos) break;\n"
-    "      } catch(e) {\n"
+    "      if (!this.parse{{name}}()) {\n"
     "        this.position = savePos;\n"
     "        this.restoreEventState(saveMark);\n"
     "        break;\n"
     "      }\n"
+    "{{boundaryCheck}}      if (this.position === savePos) break;\n"
     "    }\n" },
   { "oneOrMore",
     "",
@@ -698,8 +715,11 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    this.tokens = this.lexer.tokenize();\n"
     "    this.position = 0;\n"
     "    this.errors = [];\n"
+    "    this._lastError = null;\n"
     "    this.eventHandler = eventHandler;\n"
     "    this.failureMemo = new Set();\n"
+    "    this.successMemo = new Map();\n"
+    "    this._canMemoSuccess = !eventHandler || typeof eventHandler.appendNode === 'function';\n"
     "  }\n"
     "  \n"
     "  peek(offset = 0) {\n"
@@ -709,18 +729,23 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "  consume(expectedType) {\n"
     "    const token = this.peek();\n"
     "    if (!token || token.type !== expectedType) {\n"
-    "      this.errors.push({\n"
+    "      const errObj = {\n"
     "        expected: expectedType,\n"
     "        found: token ? token.type : 'EOF',\n"
     "        position: this.position\n"
-    "      });\n"
-    "      throw new Error(`Expected '${expectedType}', got '${token ? token.type : 'EOF'}'`);\n"
+    "      };\n"
+    "      this._lastError = errObj;\n"
+    "      if (this.errors.length === 0 || this.position >= this.errors[this.errors.length - 1].position) {\n"
+    "        this.errors.length = 0;\n"
+    "        this.errors.push(errObj);\n"
+    "      }\n"
+    "      return false;\n"
     "    }\n"
     "    if (this.eventHandler && typeof this.eventHandler.terminal === 'function') {\n"
     "      this.eventHandler.terminal(expectedType, token.value, this.position);\n"
     "    }\n"
     "    this.position++;\n"
-    "    return token;\n"
+    "    return true;\n"
     "  }\n"
     "  \n"
     "  match(expectedType) {\n"
@@ -744,19 +769,24 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    const pattern = this.lexer.tokenPatterns.find((candidate) => candidate.type === expectedType);\n"
     "    const match = pattern && token ? token.value.match(pattern.regex) : null;\n"
     "    if (!match || match.index !== 0 || match[0].length !== token.value.length) {\n"
-    "      this.errors.push({\n"
+    "      const errObj = {\n"
     "        expected: expectedType,\n"
     "        found: token ? token.type : 'EOF',\n"
     "        position: this.position\n"
-    "      });\n"
-    "      throw new Error('Expected contextual ' + expectedType + ', got ' + (token ? token.type : 'EOF'));\n"
+    "      };\n"
+    "      this._lastError = errObj;\n"
+    "      if (this.errors.length === 0 || this.position >= this.errors[this.errors.length - 1].position) {\n"
+    "        this.errors.length = 0;\n"
+    "        this.errors.push(errObj);\n"
+    "      }\n"
+    "      return false;\n"
     "    }\n"
     "\n"
     "    if (this.eventHandler && typeof this.eventHandler.terminal === 'function') {\n"
     "      this.eventHandler.terminal(token.type, token.value, this.position);\n"
     "    }\n"
     "    this.position++;\n"
-    "    return token;\n"
+    "    return true;\n"
     "  }\n"
     "\n"
     "  markEventState() {\n"
@@ -801,28 +831,51 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "    const __memoStart = this.position;\n"
     "    const __memoKey = '{{ruleName}}@' + __memoStart;\n"
     "    if (this.failureMemo.has(__memoKey)) {\n"
-    "      throw new Error('Previously failed rule {{ruleName}} at position ' + __memoStart);\n"
+    "      return false;\n"
+    "    }\n"
+    "    if (this._canMemoSuccess) {\n"
+    "      const __memoHit = this.successMemo.get(__memoKey);\n"
+    "      if (__memoHit !== undefined) {\n"
+    "        this.position = __memoHit.endPos;\n"
+    "        if (this.eventHandler && __memoHit.node) {\n"
+    "          this.eventHandler.appendNode(__memoHit.node);\n"
+    "        }\n"
+    "        return true;\n"
+    "      }\n"
     "    }\n"
     "    if (this.eventHandler && typeof this.eventHandler.startNonterminal === 'function') {\n"
     "      this.eventHandler.startNonterminal('{{ruleName}}', this.position);\n"
     "    }\n"
-    "    let __ok = false;\n"
-    "    try {\n"
-    "{{ruleBody}}\n"
-    "      __ok = true;\n"
-    "    } finally {\n"
-    "      if (!__ok) {\n"
-    "        this.failureMemo.add(__memoKey);\n"
+    "    const __ok = this._parse{{ruleName}}Body();\n"
+    "    if (!__ok) {\n"
+    "      if (this.failureMemo.size > 200000) {\n"
+    "        this.failureMemo.clear();\n"
     "      }\n"
-    "      if (this.eventHandler) {\n"
-    "        if (__ok && typeof this.eventHandler.endNonterminal === 'function') {\n"
-    "          this.eventHandler.endNonterminal('{{ruleName}}', this.position);\n"
-    "        }\n"
-    "        if (!__ok && typeof this.eventHandler.abortNonterminal === 'function') {\n"
-    "          this.eventHandler.abortNonterminal('{{ruleName}}', this.position);\n"
-    "        }\n"
+    "      this.failureMemo.add(__memoKey);\n"
+    "    }\n"
+    "    if (this.eventHandler) {\n"
+    "      if (__ok && typeof this.eventHandler.endNonterminal === 'function') {\n"
+    "        this.eventHandler.endNonterminal('{{ruleName}}', this.position);\n"
+    "      }\n"
+    "      if (!__ok && typeof this.eventHandler.abortNonterminal === 'function') {\n"
+    "        this.eventHandler.abortNonterminal('{{ruleName}}', this.position);\n"
     "      }\n"
     "    }\n"
+    "    if (__ok && this._canMemoSuccess) {\n"
+    "      if (this.successMemo.size > 200000) {\n"
+    "        this.successMemo.clear();\n"
+    "      }\n"
+    "      this.successMemo.set(__memoKey, {\n"
+    "        endPos: this.position,\n"
+    "        node: this.eventHandler ? this.eventHandler.lastClosedNode : null\n"
+    "      });\n"
+    "    }\n"
+    "    return __ok;\n"
+    "  }\n"
+    "\n"
+    "  _parse{{ruleName}}Body() {\n"
+    "{{ruleBody}}\n"
+    "    return true;\n"
     "  }" },
   { "sequence",
     "",
@@ -851,24 +904,26 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "}\n",
     "\n"
     "  parse() {\n"
-    "    const result = this.parse{{startRule}}();\n"
+    "    if (!this.parse{{startRule}}()) {\n"
+    "      const err = this._lastError || this.errors[this.errors.length - 1];\n"
+    "      throw new Error(err ? `Expected '${err.expected}', got '${err.found}'` : this.getErrorMessage());\n"
+    "    }\n"
     "    const next = this.peek();\n"
     "    if (!next && this.position === this.tokens.length) {\n"
-    "      return result;\n"
+    "      return undefined;\n"
     "    }\n"
     "    if (!next || next.type !== 'EOF') {\n"
     "      throw new Error(`Unexpected token at end: ${next ? next.type : 'EOF(consumed)'}`);\n"
     "    }\n"
-    "    return result;\n"
+    "    return undefined;\n"
     "  }" },
   { "terminalDefault",
     "    if (!self->failed) maiaCC_expectToken(self, {{token}});\n",
-    "    this.consume('{{token}}');\n" },
+    "    if (!this.consume('{{token}}')) { {{fail}} }\n" },
   { "terminalOneOrMore",
     "    if (!self->failed) maiaCC_expectToken(self, {{token}});\n"
     "    while (maiaCC_matchToken(self, {{token}})) {}\n",
-    "    this.consume('{{token}}');\n"
-    "    while (this.match('{{token}}')) { /* additional terminal matched */ }\n" },
+    "    if (!this.consume('{{token}}')) { {{fail}} } else { while (this.match('{{token}}')) { /* additional terminal matched */ } }\n" },
   { "terminalOptional",
     "    maiaCC_matchToken(self, {{token}});\n",
     "    if (this.match('{{token}}')) { /* optional matched */ }\n" },

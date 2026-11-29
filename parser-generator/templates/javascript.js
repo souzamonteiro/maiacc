@@ -87,7 +87,9 @@ module.exports = {
       let bestPattern = null;
       let bestMatch = null;
       const candidates = [];
-      const remainingInput = this.input.substring(this.position);
+      const remainingLen = this.input.length - this.position;
+      let windowSize = remainingLen < 4096 ? remainingLen : 4096;
+      let remainingInput = this.input.substring(this.position, this.position + windowSize);
 
       const isGenericNameType = (type) => (
         type === 'Name' || type === 'NameChar' || type === 'NameStartChar'
@@ -102,7 +104,13 @@ module.exports = {
         }
 
         const regex = pattern.regex;
-        const match = remainingInput.match(regex);
+        let match = remainingInput.match(regex);
+        while (match && match.index === 0 && match[0].length === windowSize && this.position + windowSize < this.input.length) {
+          const nextWindowSize = windowSize * 2;
+          windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
+          remainingInput = this.input.substring(this.position, this.position + windowSize);
+          match = remainingInput.match(regex);
+        }
 
         if (match && match.index === 0 && match[0].length > 0) {
           let effectivePattern = pattern;
@@ -113,18 +121,30 @@ module.exports = {
             && this.currentTemplateBraceDepth() === 0) {
             if (this.isTemplateSpanPattern(this.position, 'TemplateMiddle')) {
               const templateMiddle = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateMiddle');
-              const templateMatch = templateMiddle
+              let templateMatch = templateMiddle
                 ? remainingInput.match(templateMiddle.regex)
                 : null;
+              while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {
+                const nextWindowSize = windowSize * 2;
+                windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
+                remainingInput = this.input.substring(this.position, this.position + windowSize);
+                templateMatch = remainingInput.match(templateMiddle.regex);
+              }
               if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {
                 effectivePattern = templateMiddle;
                 effectiveMatch = templateMatch;
               }
             } else if (this.isTemplateSpanPattern(this.position, 'TemplateTail')) {
               const templateTail = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateTail');
-              const templateMatch = templateTail
+              let templateMatch = templateTail
                 ? remainingInput.match(templateTail.regex)
                 : null;
+              while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {
+                const nextWindowSize = windowSize * 2;
+                windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
+                remainingInput = this.input.substring(this.position, this.position + windowSize);
+                templateMatch = remainingInput.match(templateTail.regex);
+              }
               if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {
                 effectivePattern = templateTail;
                 effectiveMatch = templateMatch;
