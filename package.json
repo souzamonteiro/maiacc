@@ -6,9 +6,10 @@
   "license": "Apache-2.0",
   "main": "parser-generator/parser-generator.js",
   "bin": {
-    "trex": "bin/tREx.sh"
+    "trex": "bin/tREx.js"
   },
   "files": [
+    "bin/tREx.js",
     "bin/tREx.sh",
     "grammar/REx.ebnf",
     "grammar/REx.xml",
@@ -29,9 +30,9 @@
   ],
   "scripts": {
     "generate": "node parser-generator/parser-generator.js",
-    "build": "bash parser-generator/build.sh",
+    "build": "node parser-generator/build.js",
     "test": "npm --prefix parser-generator test",
-    "selfhost:test": "bash bin/tREx.sh --help"
+    "selfhost:test": "node bin/tREx.js --help"
   },
   "dependencies": {
     "xml2js": "^0.6.2"
