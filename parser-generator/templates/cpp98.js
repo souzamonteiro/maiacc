@@ -153,7 +153,7 @@ static const MaiaCCParserToken* maiaCC_peek(const MaiaCCParserState* self) {
 }
 
 static void maiaCC_recordError(MaiaCCParserState* self, unsigned int expected) {
-  if (self->errorCount == 0) {
+  if (self->errorCount == 0 || self->position >= self->errorPosition) {
     const MaiaCCParserToken* token = maiaCC_peek(self);
     self->errorPosition = self->position;
     self->expectedToken = expected;

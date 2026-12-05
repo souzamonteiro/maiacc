@@ -23,6 +23,7 @@ struct MaiaCCGenerator {
     MaiaCCLexerPattern* patterns;
     int cpp;
     int failed;
+    unsigned int boolVarId;
 };
 static void maiaCCNumber(MaiaCCBuffer* output, unsigned int number)
 {

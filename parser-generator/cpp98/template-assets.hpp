@@ -252,7 +252,7 @@ static const MaiaCCTemplateAsset maiaCCTemplateAssets[] = {
     "}\n"
     "\n"
     "static void maiaCC_recordError(MaiaCCParserState* self, unsigned int expected) {\n"
-    "  if (self->errorCount == 0) {\n"
+    "  if (self->errorCount == 0 || self->position >= self->errorPosition) {\n"
     "    const MaiaCCParserToken* token = maiaCC_peek(self);\n"
     "    self->errorPosition = self->position;\n"
     "    self->expectedToken = expected;\n"
