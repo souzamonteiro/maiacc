@@ -6,6 +6,9 @@ class Lexer {
     this.charClassDepth = 0;
     this.templateDepth = 0;
     this.templateBraceDepthStack = [];
+    this._bucketsReady = false;
+    this._firstCharBuckets = null;
+    this._pureWsMask = 0;
     this.tokenPatterns = [    { type: 'TOKEN__3C__3F_', regex: /^<\?/ },    { type: 'TOKEN__3F__3E_', regex: /^\?>/ },    { type: 'TOKEN__3A__3A__3D_', regex: /^::=/ },    { type: 'TOKEN__7C_', regex: /^\|/ },    { type: 'TOKEN__2F_', regex: /^\// },    { type: 'TOKEN__3F_', regex: /^\?/ },    { type: 'TOKEN__2A_', regex: /^\*/ },    { type: 'TOKEN__2B_', regex: /^\+/ },    { type: 'TOKEN__28_', regex: /^\(/ },    { type: 'TOKEN__29_', regex: /^\)/ },    { type: 'TOKEN__3C__3F_TOKENS_3F__3E_', regex: /^<\?TOKENS\?>/ },    { type: 'TOKEN__2E_', regex: /^\./ },    { type: 'TOKEN__26_', regex: /^&/ },    { type: 'TOKEN__2D_', regex: /^-/ },    { type: 'TOKEN__24_', regex: /^\$/ },    { type: 'TOKEN__5B_', regex: /^\[/ },    { type: 'TOKEN__5B__5E_', regex: /^\[\^/ },    { type: 'TOKEN__5D_', regex: /^\]/ },    { type: 'TOKEN__2F__2A_', regex: /^\/\*/ },    { type: 'TOKEN_ws', regex: /^ws/ },    { type: 'TOKEN__3A_', regex: /^:/ },    { type: 'TOKEN_explicit', regex: /^explicit/ },    { type: 'TOKEN_definition', regex: /^definition/ },    { type: 'TOKEN__2A__2F_', regex: /^\*\// },    { type: 'TOKEN__3E__3E_', regex: /^>>/ },    { type: 'TOKEN__3C__3C_', regex: /^<</ },    { type: 'TOKEN__5C__5C_', regex: /^\\\\/ },    { type: 'TOKEN__3D__3D_', regex: /^==/ },    { type: 'TOKEN__3C__3F_ENCORE_3F__3E_', regex: /^<\?ENCORE\?>/ },    { type: 'Name', regex: /^(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))(?:(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))|-|\.|[0-9]|·|[\u0300-\u036f]|[\u203f-\u2040]))*/ },    { type: 'Space', regex: /^(?:(?:(?:\u0009|\u000d| ))+|\u000a)/ },    { type: 'StringLiteral', regex: /^(?:"(?:[^"\u0009\u000a\u000d])*"|'(?:[^'\u0009\u000a\u000d])*')/ },    { type: 'CaretName', regex: /^\^(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))(?:(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))|-|\.|[0-9]|·|[\u0300-\u036f]|[\u203f-\u2040]))*)?/ },    { type: 'CharCode', regex: /^#x(?:[0-9a-fA-F])+/ },    { type: 'Char', regex: /^(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))/ },    { type: 'CharRange', regex: /^(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))-(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))/ },    { type: 'CharCodeRange', regex: /^#x(?:[0-9a-fA-F])+-#x(?:[0-9a-fA-F])+/ },    { type: 'EquivalenceLookAhead', regex: /^(?=(?:\[(?:(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))|#x(?:[0-9a-fA-F])+|(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))-(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))|#x(?:[0-9a-fA-F])+-#x(?:[0-9a-fA-F])+)\](?:(?:(?:(?:(?:(?:\u0009|\u000d| ))+|\u000a)|\/\/(?:[^\u000a])*(?:\u000a)?|\/\*(?:(?:(?:[\s\S])*))\*\/))+)?==))/ },    { type: 'skip', regex: /^(?:[\u0009\u000A\u000D\u0020]+|\/\/[^\n]*\n?|\/\*(?!\s*ws\s*:)[\s\S]*?\*\/)+/, skip: true },    ];
   }
 
@@ -70,18 +73,408 @@ class Lexer {
     }
   }
   
-  tokenize() {
-    while (this.position < this.input.length) {
+  _isHexDigit(code) {
+    return (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
+  }
+
+  _hexVal(code) {
+    if (code >= 48 && code <= 57) return code - 48;
+    if (code >= 65 && code <= 70) return code - 55;
+    return code - 87;
+  }
+
+  _pushCaseCode(arr, code, ignoreCase) {
+    if (code >= 0 && code < 128) {
+      arr.push(code);
+      if (ignoreCase) {
+        if (code >= 65 && code <= 90) arr.push(code + 32);
+        else if (code >= 97 && code <= 122) arr.push(code - 32);
+      }
+    }
+  }
+
+  _extractLiteral(src, ignoreCase) {
+    if (ignoreCase || !src || src.charCodeAt(0) !== 94) return '';
+    let out = '';
+    let i = 1;
+    const len = src.length;
+    while (i < len) {
+      const c = src.charCodeAt(i);
+      let ch = '';
+      if (c === 92) {
+        i++;
+        if (i >= len) return '';
+        const esc = src.charCodeAt(i);
+        if (esc === 110) ch = String.fromCharCode(10);
+        else if (esc === 114) ch = String.fromCharCode(13);
+        else if (esc === 116) ch = String.fromCharCode(9);
+        else if (esc === 102) ch = String.fromCharCode(12);
+        else if (esc === 118) ch = String.fromCharCode(11);
+        else if (esc === 120) {
+          if (i + 2 >= len || !this._isHexDigit(src.charCodeAt(i + 1)) || !this._isHexDigit(src.charCodeAt(i + 2))) return '';
+          ch = String.fromCharCode((this._hexVal(src.charCodeAt(i + 1)) << 4) | this._hexVal(src.charCodeAt(i + 2)));
+          i += 2;
+        } else if (esc === 117) {
+          if (i + 4 >= len || src.charCodeAt(i + 1) === 123) return '';
+          let u = 0;
+          for (let k = 1; k <= 4; k++) {
+            const hc = src.charCodeAt(i + k);
+            if (!this._isHexDigit(hc)) return '';
+            u = (u << 4) | this._hexVal(hc);
+          }
+          ch = String.fromCharCode(u);
+          i += 4;
+        } else if (
+          esc === 100 || esc === 68 || esc === 119 || esc === 87 ||
+          esc === 115 || esc === 83 || esc === 98 || esc === 66 ||
+          esc === 112 || esc === 80 || esc === 107 || esc === 99 ||
+          (esc >= 48 && esc <= 57)
+        ) {
+          return '';
+        } else {
+          ch = String.fromCharCode(esc);
+        }
+        i++;
+      } else if (
+        c === 46 || c === 42 || c === 43 || c === 63 ||
+        c === 91 || c === 93 || c === 40 || c === 41 ||
+        c === 123 || c === 125 || c === 124 || c === 94 || c === 36
+      ) {
+        return '';
+      } else {
+        ch = String.fromCharCode(c);
+        i++;
+      }
+      if (i < len) {
+        const next = src.charCodeAt(i);
+        if (next === 63 || next === 42 || next === 43 || next === 123) return '';
+      }
+      out += ch;
+    }
+    return out;
+  }
+
+  _analyzeLeadingChars(src, ignoreCase) {
+    if (!src || src.length < 2 || src.charCodeAt(0) !== 94) return null;
+    const len = src.length;
+    let parenDepth = 0;
+    let inBracket = false;
+    let k = 1;
+    while (k < len) {
+      const kc = src.charCodeAt(k);
+      if (kc === 92) {
+        k += 2;
+        continue;
+      }
+      if (inBracket) {
+        if (kc === 93) inBracket = false;
+      } else {
+        if (kc === 91) inBracket = true;
+        else if (kc === 40) parenDepth++;
+        else if (kc === 41 && parenDepth > 0) parenDepth--;
+        else if (kc === 124 && parenDepth === 0) return null;
+      }
+      k++;
+    }
+
+    const isOptionalAt = (idx) => {
+      if (idx >= len) return false;
+      const nc = src.charCodeAt(idx);
+      if (nc === 63 || nc === 42) return true;
+      if (nc === 123 && idx + 1 < len && src.charCodeAt(idx + 1) === 48) return true;
+      return false;
+    };
+
+    const codes = [];
+    const c1 = src.charCodeAt(1);
+    if (c1 === 91) {
+      if (len < 4 || src.charCodeAt(2) === 94) return null;
+      let j = 2;
+      let closed = false;
+      const items = [];
+      while (j < len) {
+        const jc = src.charCodeAt(j);
+        if (jc === 93) {
+          closed = true;
+          j++;
+          break;
+        }
+        if (jc === 92) {
+          j++;
+          if (j >= len) return null;
+          const esc = src.charCodeAt(j);
+          if (esc === 100) {
+            for (let d = 48; d <= 57; d++) codes.push(d);
+            items.push(-1);
+          } else if (esc === 119) {
+            for (let d = 48; d <= 57; d++) codes.push(d);
+            for (let d = 65; d <= 90; d++) codes.push(d);
+            codes.push(95);
+            for (let d = 97; d <= 122; d++) codes.push(d);
+            items.push(-1);
+          } else if (esc === 115) {
+            codes.push(9); codes.push(10); codes.push(11); codes.push(12); codes.push(13); codes.push(32);
+            items.push(-1);
+          } else if (esc === 110) { items.push(10); }
+          else if (esc === 114) { items.push(13); }
+          else if (esc === 116) { items.push(9); }
+          else if (esc === 102) { items.push(12); }
+          else if (esc === 118) { items.push(11); }
+          else if (esc === 120) {
+            if (j + 2 >= len || !this._isHexDigit(src.charCodeAt(j + 1)) || !this._isHexDigit(src.charCodeAt(j + 2))) return null;
+            items.push((this._hexVal(src.charCodeAt(j + 1)) << 4) | this._hexVal(src.charCodeAt(j + 2)));
+            j += 2;
+          } else if (esc === 117) {
+            if (j + 4 >= len || src.charCodeAt(j + 1) === 123) return null;
+            let u = 0;
+            for (let m = 1; m <= 4; m++) {
+              const hc = src.charCodeAt(j + m);
+              if (!this._isHexDigit(hc)) return null;
+              u = (u << 4) | this._hexVal(hc);
+            }
+            if (u >= 128) return null;
+            items.push(u);
+            j += 4;
+          } else if (esc === 68 || esc === 87 || esc === 83 || esc === 112 || esc === 80) {
+            return null;
+          } else {
+            items.push(esc);
+          }
+          j++;
+        } else {
+          if (jc >= 128) return null;
+          items.push(jc);
+          j++;
+        }
+      }
+      if (!closed || isOptionalAt(j)) return null;
+      let idx = 0;
+      while (idx < items.length) {
+        const cur = items[idx];
+        if (cur === -1) {
+          idx++;
+          continue;
+        }
+        if (idx + 2 < items.length && items[idx + 1] === 45 && items[idx + 2] >= 0) {
+          const endCode = items[idx + 2];
+          for (let r = cur; r <= endCode; r++) {
+            this._pushCaseCode(codes, r, ignoreCase);
+          }
+          idx += 3;
+        } else {
+          this._pushCaseCode(codes, cur, ignoreCase);
+          idx++;
+        }
+      }
+      return codes;
+    }
+
+    if (c1 === 92) {
+      if (len < 3) return null;
+      const esc = src.charCodeAt(2);
+      let nextIdx = 3;
+      if (esc === 115) {
+        if (isOptionalAt(nextIdx)) return null;
+        return [9, 10, 11, 12, 13, 32];
+      }
+      if (esc === 100) {
+        if (isOptionalAt(nextIdx)) return null;
+        for (let d = 48; d <= 57; d++) codes.push(d);
+        return codes;
+      }
+      if (esc === 119) {
+        if (isOptionalAt(nextIdx)) return null;
+        for (let d = 48; d <= 57; d++) codes.push(d);
+        for (let d = 65; d <= 90; d++) codes.push(d);
+        codes.push(95);
+        for (let d = 97; d <= 122; d++) codes.push(d);
+        return codes;
+      }
+      let chCode = -1;
+      if (esc === 110) chCode = 10;
+      else if (esc === 114) chCode = 13;
+      else if (esc === 116) chCode = 9;
+      else if (esc === 102) chCode = 12;
+      else if (esc === 118) chCode = 11;
+      else if (esc === 120) {
+        if (len < 5 || !this._isHexDigit(src.charCodeAt(3)) || !this._isHexDigit(src.charCodeAt(4))) return null;
+        chCode = (this._hexVal(src.charCodeAt(3)) << 4) | this._hexVal(src.charCodeAt(4));
+        nextIdx = 5;
+      } else if (esc === 117) {
+        if (len < 7 || src.charCodeAt(3) === 123) return null;
+        let u = 0;
+        for (let m = 3; m <= 6; m++) {
+          const hc = src.charCodeAt(m);
+          if (!this._isHexDigit(hc)) return null;
+          u = (u << 4) | this._hexVal(hc);
+        }
+        chCode = u;
+        nextIdx = 7;
+      } else if (
+        esc === 83 || esc === 68 || esc === 87 || esc === 98 || esc === 66 ||
+        esc === 112 || esc === 80 || esc === 107 || esc === 99 ||
+        (esc >= 48 && esc <= 57)
+      ) {
+        return null;
+      } else {
+        chCode = esc;
+      }
+      if (chCode < 0 || chCode >= 128 || isOptionalAt(nextIdx)) return null;
+      this._pushCaseCode(codes, chCode, ignoreCase);
+      return codes;
+    }
+
+    if (
+      c1 === 46 || c1 === 40 || c1 === 94 || c1 === 36 ||
+      c1 === 42 || c1 === 43 || c1 === 63 || c1 === 123 || c1 >= 128
+    ) {
+      return null;
+    }
+    if (isOptionalAt(2)) return null;
+    this._pushCaseCode(codes, c1, ignoreCase);
+    return codes;
+  }
+
+  _ensureBuckets() {
+    if (this._bucketsReady) return;
+    const buckets = [];
+    for (let i = 0; i < 128; i++) {
+      buckets.push([]);
+    }
+    const patterns = this.tokenPatterns;
+    for (let i = 0; i < patterns.length; i++) {
+      const pat = patterns[i];
+      if (pat.type === 'TemplateMiddle' || pat.type === 'TemplateTail') {
+        continue;
+      }
+      const rawSrc = pat.regex && pat.regex.source ? String(pat.regex.source) : '';
+      const ignoreCase = !!(pat.regex && pat.regex.ignoreCase);
+      pat._literal = this._extractLiteral(rawSrc, ignoreCase);
+      const codes = this._analyzeLeadingChars(rawSrc, ignoreCase);
+      if (!codes) {
+        for (let b = 0; b < 128; b++) {
+          buckets[b].push(pat);
+        }
+      } else {
+        const seen = [];
+        for (let c = 0; c < codes.length; c++) {
+          const code = codes[c];
+          if (code >= 0 && code < 128 && seen.indexOf(code) < 0) {
+            seen.push(code);
+            buckets[code].push(pat);
+          }
+        }
+      }
+    }
+    this._firstCharBuckets = buckets;
+
+    const wsCodes = [32, 9, 10, 13];
+    const wsBits = [1, 2, 4, 8];
+    let wsMask = 0;
+    for (let w = 0; w < 4; w++) {
+      const code = wsCodes[w];
+      const bucket = buckets[code];
+      if (bucket.length > 0) {
+        let allSkip = true;
+        let anyMatches = false;
+        const chStr = String.fromCharCode(code);
+        for (let j = 0; j < bucket.length; j++) {
+          if (!bucket[j].skip) {
+            allSkip = false;
+            break;
+          }
+          if (bucket[j].regex.test(chStr)) {
+            anyMatches = true;
+          }
+        }
+        if (allSkip && anyMatches) {
+          wsMask |= wsBits[w];
+        }
+      }
+    }
+    this._pureWsMask = wsMask;
+    this._bucketsReady = true;
+  }
+
+  _matchLiteralAt(input, pos, len, lit) {
+    const litLen = lit.length;
+    if (pos + litLen > len) return false;
+    for (let k = 0; k < litLen; k++) {
+      if (input.charCodeAt(pos + k) !== lit.charCodeAt(k)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  _tokenizeChunk(chunk, baseOffset, isFinalChunk) {
+    const input = String(chunk || '');
+    const len = input.length;
+    let pos = 0;
+    const wsMask = this._pureWsMask;
+    const buckets = this._firstCharBuckets;
+    const isGenericNameType = (type) => (
+      type === 'Name' || type === 'NameChar' || type === 'NameStartChar'
+    );
+
+    while (pos < len) {
+      let ch = input.charCodeAt(pos);
+
+      if (this.charClassDepth === 0 && wsMask !== 0) {
+        if (
+          (ch === 32 && (wsMask & 1)) ||
+          (ch === 9 && (wsMask & 2)) ||
+          (ch === 10 && (wsMask & 4)) ||
+          (ch === 13 && (wsMask & 8))
+        ) {
+          pos++;
+          while (pos < len) {
+            ch = input.charCodeAt(pos);
+            if (
+              (ch === 32 && (wsMask & 1)) ||
+              (ch === 9 && (wsMask & 2)) ||
+              (ch === 10 && (wsMask & 4)) ||
+              (ch === 13 && (wsMask & 8))
+            ) {
+              pos++;
+            } else {
+              break;
+            }
+          }
+          this.position = baseOffset + pos;
+          continue;
+        }
+      }
+
+      if (!isFinalChunk && this.templateDepth > 0 && ch === 125 && pos + 256 > len) {
+        return baseOffset + pos;
+      }
+
+      if (!isFinalChunk) {
+        if (ch === 47 && (pos + 1 >= len || (input.charCodeAt(pos + 1) === 42 && input.indexOf('*/', pos + 2) < 0))) {
+          return baseOffset + pos;
+        }
+        if (ch === 40 && (pos + 1 >= len || (input.charCodeAt(pos + 1) === 59 && input.indexOf(';)', pos + 2) < 0))) {
+          return baseOffset + pos;
+        }
+        if (ch === 60 && (pos + 3 >= len || (input.charCodeAt(pos + 1) === 33 && input.charCodeAt(pos + 2) === 45 && input.charCodeAt(pos + 3) === 45 && input.indexOf('-->', pos + 4) < 0))) {
+          return baseOffset + pos;
+        }
+        if ((ch === 34 || ch === 39 || ch === 96) && input.indexOf(input[pos], pos + 1) < 0) {
+          return baseOffset + pos;
+        }
+      }
+
       let bestPattern = null;
-      let bestMatch = null;
+      let bestLen = 0;
       const candidates = [];
-      const remainingLen = this.input.length - this.position;
+      const remainingLen = len - pos;
       let windowSize = remainingLen < 4096 ? remainingLen : 4096;
-      const startCh = this.input[this.position];
+      const startCh = input[pos];
       if (startCh === '"' || startCh === "'" || startCh === String.fromCharCode(96)) {
-        let j = this.position + 1;
-        while (j < this.input.length) {
-          const c = this.input[j];
+        let j = pos + 1;
+        while (j < len) {
+          const c = input[j];
           if (c === '\\') {
             j += 2;
             continue;
@@ -92,157 +485,184 @@ class Lexer {
           }
           j++;
         }
-        const needed = j - this.position;
+        const needed = j - pos;
         if (needed > windowSize) {
           windowSize = needed < remainingLen ? needed : remainingLen;
         }
       } else if (startCh === '/') {
-        if (this.input[this.position + 1] === '*') {
-          const closeComment = this.input.indexOf('*/', this.position + 2);
-          const needed = closeComment >= 0 ? (closeComment + 2 - this.position) : remainingLen;
+        if (input[pos + 1] === '*') {
+          const closeComment = input.indexOf('*/', pos + 2);
+          const needed = closeComment >= 0 ? (closeComment + 2 - pos) : remainingLen;
           if (needed > windowSize) {
             windowSize = needed < remainingLen ? needed : remainingLen;
           }
-        } else if (this.input[this.position + 1] !== '/') {
-          const nlPos = this.input.indexOf('\n', this.position + 1);
-          const needed = nlPos >= 0 ? (nlPos + 1 - this.position) : remainingLen;
+        } else if (input[pos + 1] !== '/') {
+          const nlPos = input.indexOf('\n', pos + 1);
+          const needed = nlPos >= 0 ? (nlPos + 1 - pos) : remainingLen;
           if (needed > windowSize) {
             windowSize = needed < remainingLen ? needed : remainingLen;
           }
         }
       }
 
-      const isGenericNameType = (type) => (
-        type === 'Name' || type === 'NameChar' || type === 'NameStartChar'
-      );
+      const activePatterns = ch < 128 ? buckets[ch] : this.tokenPatterns;
 
       while (true) {
-        let remainingInput = this.input.substring(this.position, this.position + windowSize);
+        let remainingInput = null;
         bestPattern = null;
-        bestMatch = null;
+        bestLen = 0;
         candidates.length = 0;
 
-        for (const pattern of this.tokenPatterns) {
-          // Template spans are synthesized only when a closing brace ends the
-          // active interpolation. Their raw patterns must not consume ordinary
-          // braces from nested expressions.
+        for (let pi = 0; pi < activePatterns.length; pi++) {
+          const pattern = activePatterns[pi];
           if (pattern.type === 'TemplateMiddle' || pattern.type === 'TemplateTail') {
             continue;
           }
 
-          const regex = pattern.regex;
-          let match = remainingInput.match(regex);
-          while (match && match.index === 0 && match[0].length === windowSize && this.position + windowSize < this.input.length) {
-            const nextWindowSize = windowSize * 2;
-            windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
-            remainingInput = this.input.substring(this.position, this.position + windowSize);
-            match = remainingInput.match(regex);
+          let matchLen = 0;
+          const lit = pattern._literal;
+          if (lit && lit.length > 0 && !(this.templateDepth > 0 && pattern.type === 'TOKEN__7D_')) {
+            if (this._matchLiteralAt(input, pos, len, lit)) {
+              matchLen = lit.length;
+            }
+          } else {
+            if (remainingInput === null) {
+              remainingInput = windowSize === remainingLen
+                ? (pos === 0 ? input : input.slice(pos))
+                : input.slice(pos, pos + windowSize);
+            }
+            const regex = pattern.regex;
+            let match = remainingInput.match(regex);
+            while (match && match.index === 0 && match[0].length === windowSize && pos + windowSize < len) {
+              const nextWindowSize = windowSize * 2;
+              windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
+              remainingInput = input.slice(pos, pos + windowSize);
+              match = remainingInput.match(regex);
+            }
+            if (match && match.index === 0 && match[0].length > 0) {
+              matchLen = match[0].length;
+            }
           }
 
-          if (match && match.index === 0 && match[0].length > 0) {
+          if (matchLen > 0) {
             let effectivePattern = pattern;
-            let effectiveMatch = match;
-            // When parsing template expressions, disambiguate closing brace as template span boundary.
+            let effectiveLen = matchLen;
             if (this.templateDepth > 0
               && pattern.type === 'TOKEN__7D_'
               && this.currentTemplateBraceDepth() === 0) {
-              if (this.isTemplateSpanPattern(this.position, 'TemplateMiddle')) {
+              if (this.isTemplateSpanPattern(baseOffset + pos, 'TemplateMiddle')) {
                 const templateMiddle = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateMiddle');
+                if (remainingInput === null) {
+                  remainingInput = input.slice(pos, pos + windowSize);
+                }
                 let templateMatch = templateMiddle
                   ? remainingInput.match(templateMiddle.regex)
                   : null;
-                while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {
+                while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && pos + windowSize < len) {
                   const nextWindowSize = windowSize * 2;
                   windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
-                  remainingInput = this.input.substring(this.position, this.position + windowSize);
+                  remainingInput = input.slice(pos, pos + windowSize);
                   templateMatch = remainingInput.match(templateMiddle.regex);
                 }
                 if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {
                   effectivePattern = templateMiddle;
-                  effectiveMatch = templateMatch;
+                  effectiveLen = templateMatch[0].length;
                 }
-              } else if (this.isTemplateSpanPattern(this.position, 'TemplateTail')) {
+              } else if (this.isTemplateSpanPattern(baseOffset + pos, 'TemplateTail')) {
                 const templateTail = this.tokenPatterns.find((candidate) => candidate.type === 'TemplateTail');
+                if (remainingInput === null) {
+                  remainingInput = input.slice(pos, pos + windowSize);
+                }
                 let templateMatch = templateTail
                   ? remainingInput.match(templateTail.regex)
                   : null;
-                while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && this.position + windowSize < this.input.length) {
+                while (templateMatch && templateMatch.index === 0 && templateMatch[0].length === windowSize && pos + windowSize < len) {
                   const nextWindowSize = windowSize * 2;
                   windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
-                  remainingInput = this.input.substring(this.position, this.position + windowSize);
+                  remainingInput = input.slice(pos, pos + windowSize);
                   templateMatch = remainingInput.match(templateTail.regex);
                 }
                 if (templateMatch && templateMatch.index === 0 && templateMatch[0].length > 0) {
                   effectivePattern = templateTail;
-                  effectiveMatch = templateMatch;
+                  effectiveLen = templateMatch[0].length;
                 }
               }
             }
 
-            candidates.push({ pattern: effectivePattern, match: effectiveMatch });
-            if (!bestMatch
-                || effectiveMatch[0].length > bestMatch[0].length
-                || (effectiveMatch[0].length === bestMatch[0].length && effectivePattern.skip && !bestPattern.skip)
-                || (effectiveMatch[0].length === bestMatch[0].length
+            candidates.push({ pattern: effectivePattern, length: effectiveLen });
+            if (!bestPattern
+                || effectiveLen > bestLen
+                || (effectiveLen === bestLen && effectivePattern.skip && !bestPattern.skip)
+                || (effectiveLen === bestLen
                     && bestPattern
                     && isGenericNameType(bestPattern.type)
                     && !isGenericNameType(effectivePattern.type))) {
               bestPattern = effectivePattern;
-              bestMatch = effectiveMatch;
+              bestLen = effectiveLen;
             }
           }
         }
 
-        if (bestMatch || windowSize >= remainingLen) {
+        if (bestPattern || windowSize >= remainingLen) {
           break;
         }
         const nextWindowSize = windowSize * 2;
         windowSize = nextWindowSize < remainingLen ? nextWindowSize : remainingLen;
       }
 
-      // Inside character classes, prefer Char/CharCode/CharRange-like tokens
-      // over generic global terminals such as '?>' that can overmatch.
       if (this.charClassDepth > 0 && candidates.length > 0) {
-        const preferredTypes = new Set(['CharCodeRange', 'CharRange', 'CharCode', 'Char', 'TOKEN__5D_']);
-        const preferred = candidates.filter(c => preferredTypes.has(c.pattern.type));
-        if (preferred.length > 0) {
-          let localBest = preferred[0];
-          for (const c of preferred) {
-            if (c.match[0].length > localBest.match[0].length) {
+        let localBest = null;
+        for (let ci = 0; ci < candidates.length; ci++) {
+          const c = candidates[ci];
+          const t = c.pattern.type;
+          if (t === 'CharCodeRange' || t === 'CharRange' || t === 'CharCode' || t === 'Char' || t === 'TOKEN__5D_') {
+            if (!localBest || c.length > localBest.length) {
               localBest = c;
             }
           }
+        }
+        if (localBest) {
           bestPattern = localBest.pattern;
-          bestMatch = localBest.match;
+          bestLen = localBest.length;
         }
       }
 
-      // If current input starts with whitespace and a skip token is available,
-      // prefer skipping whitespace first instead of consuming it as grammar data.
-      if (candidates.length > 0 && /^\s/.test(this.input.substring(this.position, this.position + 1))) {
-        const skipCandidates = candidates.filter(c => c.pattern.skip);
-        if (skipCandidates.length > 0) {
-          let localBest = skipCandidates[0];
-          for (const c of skipCandidates) {
-            if (c.match[0].length > localBest.match[0].length) {
+      if (candidates.length > 0 && (ch === 32 || ch === 9 || ch === 10 || ch === 13 || ch === 12 || ch === 11)) {
+        let localBest = null;
+        for (let ci = 0; ci < candidates.length; ci++) {
+          const c = candidates[ci];
+          if (c.pattern.skip) {
+            if (!localBest || c.length > localBest.length) {
               localBest = c;
             }
           }
+        }
+        if (localBest) {
           bestPattern = localBest.pattern;
-          bestMatch = localBest.match;
+          bestLen = localBest.length;
         }
       }
 
-      if (!bestMatch) {
-        throw new Error(`Unexpected character at position ${this.position}: '${this.input[this.position]}'`);
+      if (!bestPattern) {
+        if (!isFinalChunk) {
+          return baseOffset + pos;
+        }
+        throw new Error(`Unexpected character at position ${baseOffset + pos}: '${input[pos]}'`);
+      }
+
+      if (!isFinalChunk && !bestPattern.skip && pos + bestLen === len) {
+        return baseOffset + pos;
       }
 
       if (!bestPattern.skip) {
+        const val = bestPattern._literal && bestPattern._literal.length === bestLen
+          ? bestPattern._literal
+          : input.slice(pos, pos + bestLen);
         const matchedToken = {
           type: bestPattern.type,
-          value: bestMatch[0],
-          start: this.position,
-          end: this.position + bestMatch[0].length
+          value: val,
+          start: baseOffset + pos,
+          end: baseOffset + pos + bestLen
         };
         this.tokens.push(matchedToken);
 
@@ -261,9 +681,47 @@ class Lexer {
         }
       }
 
-      this.position += bestMatch[0].length;
+      pos += bestLen;
+      this.position = baseOffset + pos;
     }
-    
+    return baseOffset + pos;
+  }
+
+  tokenize() {
+    this._ensureBuckets();
+    const fullInput = String(this.input || '');
+    const fullLen = fullInput.length;
+    if (fullLen <= 512) {
+      this._tokenizeChunk(fullInput, 0, true);
+    } else {
+      let lineStart = 0;
+      let linesPerChunk = 1;
+      while (lineStart < fullLen) {
+        let searchFrom = lineStart;
+        let lineEnd = fullLen;
+        for (let l = 0; l < linesPerChunk; l++) {
+          const nlPos = fullInput.indexOf('\n', searchFrom);
+          if (nlPos < 0) {
+            lineEnd = fullLen;
+            break;
+          }
+          lineEnd = nlPos + 1;
+          searchFrom = lineEnd;
+          if (searchFrom >= fullLen) break;
+        }
+        const isFinal = lineEnd >= fullLen;
+        const nextPos = this._tokenizeChunk(fullInput.slice(lineStart, lineEnd), lineStart, isFinal);
+        if (nextPos < lineEnd && !isFinal) {
+          lineStart = nextPos;
+          linesPerChunk = linesPerChunk < 4096 ? linesPerChunk * 2 : 4096;
+        } else {
+          lineStart = nextPos;
+          linesPerChunk = 1;
+        }
+      }
+    }
+
+    this.position = fullLen;
     // Add EOF token
     this.tokens.push({
       type: 'EOF',
@@ -271,7 +729,7 @@ class Lexer {
       start: this.position,
       end: this.position
     });
-    
+
     return this.tokens;
   }
 }
