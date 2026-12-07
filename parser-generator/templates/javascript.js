@@ -12,6 +12,7 @@ module.exports = {
     this._bucketsReady = false;
     this._firstCharBuckets = null;
     this._pureWsMask = 0;
+    this._hasParenComment = false;
     this.tokenPatterns = [`,
   
   // Token definition
@@ -405,6 +406,17 @@ module.exports = {
       }
     }
     this._pureWsMask = wsMask;
+
+    let hasParenComment = false;
+    const b40 = buckets[40];
+    for (let j = 0; j < b40.length; j++) {
+      const p40 = b40[j];
+      if (!p40._literal && p40.regex && p40.regex.source && String(p40.regex.source).indexOf(';') >= 0) {
+        hasParenComment = true;
+        break;
+      }
+    }
+    this._hasParenComment = hasParenComment;
     this._bucketsReady = true;
   }
 
@@ -466,7 +478,7 @@ module.exports = {
         if (ch === 47 && (pos + 1 >= len || (input.charCodeAt(pos + 1) === 42 && input.indexOf('*/', pos + 2) < 0))) {
           return baseOffset + pos;
         }
-        if (ch === 40 && (pos + 1 >= len || (input.charCodeAt(pos + 1) === 59 && input.indexOf(';)', pos + 2) < 0))) {
+        if (this._hasParenComment && ch === 40 && (pos + 1 >= len || (input.charCodeAt(pos + 1) === 59 && input.indexOf(';)', pos + 2) < 0))) {
           return baseOffset + pos;
         }
         if (ch === 60 && (pos + 3 >= len || (input.charCodeAt(pos + 1) === 33 && input.charCodeAt(pos + 2) === 45 && input.charCodeAt(pos + 3) === 45 && input.indexOf('-->', pos + 4) < 0))) {
@@ -725,7 +737,7 @@ module.exports = {
         const nextPos = this._tokenizeChunk(fullInput.slice(lineStart, lineEnd), lineStart, isFinal);
         if (nextPos < lineEnd && !isFinal) {
           lineStart = nextPos;
-          linesPerChunk = linesPerChunk < 4096 ? linesPerChunk * 2 : 4096;
+          linesPerChunk = linesPerChunk * 2;
         } else {
           lineStart = nextPos;
           linesPerChunk = 1;
