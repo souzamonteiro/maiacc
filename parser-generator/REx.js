@@ -89,24 +89,37 @@ class XmlEventCollector {
   constructor() {
     this.stack = [];
     this.root = null;
+    this._undo = [];
   }
 
   checkpoint() {
-    // Structural snapshots are used only in speculative parser branches.
-    return {
-      stack: structuredClone(this.stack),
-      root: structuredClone(this.root)
-    };
+    // O(1) undo-log mark instead of cloning the full XML tree on every backtrack.
+    return this._undo.length;
   }
 
   restore(mark) {
-    if (!mark) return;
-    this.stack = mark.stack;
-    this.root = mark.root;
+    if (typeof mark !== 'number') return;
+    while (this._undo.length > mark) {
+      const entry = this._undo.pop();
+      if (entry.op === 'push') {
+        this.stack.pop();
+      } else if (entry.op === 'child') {
+        entry.parent.children.pop();
+      } else if (entry.op === 'endRoot') {
+        this.root = entry.prevRoot;
+        this.stack.push(entry.node);
+      } else if (entry.op === 'endChild') {
+        entry.parent.children.pop();
+        this.stack.push(entry.node);
+      } else if (entry.op === 'abort') {
+        this.stack.push(entry.node);
+      }
+    }
   }
 
   startNonterminal(name) {
     this.stack.push({ kind: 'node', name, children: [] });
+    this._undo.push({ op: 'push' });
   }
 
   terminal(expectedType, tokenValue) {
@@ -116,6 +129,7 @@ class XmlEventCollector {
 
     if (expectedType === 'EOF') {
       parent.children.push({ kind: 'node', name: 'EOF', children: [] });
+      this._undo.push({ op: 'child', parent });
       return;
     }
 
@@ -125,6 +139,7 @@ class XmlEventCollector {
       name: elementName,
       children: [{ kind: 'text', value: tokenValue }]
     });
+    this._undo.push({ op: 'child', parent });
   }
 
   endNonterminal() {
@@ -132,14 +147,20 @@ class XmlEventCollector {
     if (!node) return;
 
     if (this.stack.length === 0) {
+      this._undo.push({ op: 'endRoot', node, prevRoot: this.root });
       this.root = node;
     } else {
-      this.stack[this.stack.length - 1].children.push(node);
+      const parent = this.stack[this.stack.length - 1];
+      parent.children.push(node);
+      this._undo.push({ op: 'endChild', node, parent });
     }
   }
 
   abortNonterminal() {
-    this.stack.pop();
+    const node = this.stack.pop();
+    if (node) {
+      this._undo.push({ op: 'abort', node });
+    }
   }
 
   serializeNode(node) {
