@@ -8,7 +8,11 @@ class Lexer {
     this.templateBraceDepthStack = [];
     this._bucketsReady = false;
     this._firstCharBuckets = null;
-    this._pureWsMask = 0;
+    this._hasPureWs = false;
+    this._wsSpace = false;
+    this._wsTab = false;
+    this._wsLf = false;
+    this._wsCr = false;
     this._hasParenComment = false;
     this.tokenPatterns = [    { type: 'TOKEN__3C__3F_', regex: /^<\?/ },    { type: 'TOKEN__3F__3E_', regex: /^\?>/ },    { type: 'TOKEN__3A__3A__3D_', regex: /^::=/ },    { type: 'TOKEN__7C_', regex: /^\|/ },    { type: 'TOKEN__2F_', regex: /^\// },    { type: 'TOKEN__3F_', regex: /^\?/ },    { type: 'TOKEN__2A_', regex: /^\*/ },    { type: 'TOKEN__2B_', regex: /^\+/ },    { type: 'TOKEN__28_', regex: /^\(/ },    { type: 'TOKEN__29_', regex: /^\)/ },    { type: 'TOKEN__3C__3F_TOKENS_3F__3E_', regex: /^<\?TOKENS\?>/ },    { type: 'TOKEN__2E_', regex: /^\./ },    { type: 'TOKEN__26_', regex: /^&/ },    { type: 'TOKEN__2D_', regex: /^-/ },    { type: 'TOKEN__24_', regex: /^\$/ },    { type: 'TOKEN__5B_', regex: /^\[/ },    { type: 'TOKEN__5B__5E_', regex: /^\[\^/ },    { type: 'TOKEN__5D_', regex: /^\]/ },    { type: 'TOKEN__2F__2A_', regex: /^\/\*/ },    { type: 'TOKEN_ws', regex: /^ws/ },    { type: 'TOKEN__3A_', regex: /^:/ },    { type: 'TOKEN_explicit', regex: /^explicit/ },    { type: 'TOKEN_definition', regex: /^definition/ },    { type: 'TOKEN__2A__2F_', regex: /^\*\// },    { type: 'TOKEN__3E__3E_', regex: /^>>/ },    { type: 'TOKEN__3C__3C_', regex: /^<</ },    { type: 'TOKEN__5C__5C_', regex: /^\\\\/ },    { type: 'TOKEN__3D__3D_', regex: /^==/ },    { type: 'TOKEN__3C__3F_ENCORE_3F__3E_', regex: /^<\?ENCORE\?>/ },    { type: 'Name', regex: /^(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))(?:(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))|-|\.|[0-9]|·|[\u0300-\u036f]|[\u203f-\u2040]))*/ },    { type: 'Space', regex: /^(?:(?:(?:\u0009|\u000d| ))+|\u000a)/ },    { type: 'StringLiteral', regex: /^(?:"(?:[^"\u0009\u000a\u000d])*"|'(?:[^'\u0009\u000a\u000d])*')/ },    { type: 'CaretName', regex: /^\^(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))(?:(?:(?:[A-Z]|_|[a-z]|[\u00c0-\u00d6]|[\u00d8-\u00f6]|[\u00f8-\u02ff]|[\u0370-\u037d]|[\u037f-\u1fff]|[\u200c-\u200d]|[\u2070-\u218f]|[\u2c00-\u2fef]|[\u3001-\ud7ff]|[\uf900-\ufdcf]|[\ufdf0-\ufffd]|(?:[\ud800][\udc00-\udfff]|[\ud801-\udb7e][\udc00-\udfff]|[\udb7f][\udc00-\udfff]))|-|\.|[0-9]|·|[\u0300-\u036f]|[\u203f-\u2040]))*)?/ },    { type: 'CharCode', regex: /^#x(?:[0-9a-fA-F])+/ },    { type: 'Char', regex: /^(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))/ },    { type: 'CharRange', regex: /^(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))-(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))/ },    { type: 'CharCodeRange', regex: /^#x(?:[0-9a-fA-F])+-#x(?:[0-9a-fA-F])+/ },    { type: 'EquivalenceLookAhead', regex: /^(?=(?:\[(?:(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))|#x(?:[0-9a-fA-F])+|(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))-(?:[\ud800-\udbff][\udc00-\udfff]|[^\u0009\u000a\u000d#\]]|#(?=[^0-9a-fA-F]))|#x(?:[0-9a-fA-F])+-#x(?:[0-9a-fA-F])+)\](?:(?:(?:(?:(?:(?:\u0009|\u000d| ))+|\u000a)|\/\/(?:[^\u000a])*(?:\u000a)?|\/\*(?:(?:(?:[\s\S])*))\*\/))+)?==))/ },    { type: 'skip', regex: /^(?:[\u0009\u000A\u000D\u0020]+|\/\/[^\n]*\n?|\/\*(?!\s*ws\s*:)[\s\S]*?\*\/)+/, skip: true },    ];
   }
@@ -113,7 +117,7 @@ class Lexer {
         else if (esc === 118) ch = String.fromCharCode(11);
         else if (esc === 120) {
           if (i + 2 >= len || !this._isHexDigit(src.charCodeAt(i + 1)) || !this._isHexDigit(src.charCodeAt(i + 2))) return '';
-          ch = String.fromCharCode((this._hexVal(src.charCodeAt(i + 1)) << 4) | this._hexVal(src.charCodeAt(i + 2)));
+          ch = String.fromCharCode((this._hexVal(src.charCodeAt(i + 1)) * 16) + this._hexVal(src.charCodeAt(i + 2)));
           i += 2;
         } else if (esc === 117) {
           if (i + 4 >= len || src.charCodeAt(i + 1) === 123) return '';
@@ -121,7 +125,7 @@ class Lexer {
           for (let k = 1; k <= 4; k++) {
             const hc = src.charCodeAt(i + k);
             if (!this._isHexDigit(hc)) return '';
-            u = (u << 4) | this._hexVal(hc);
+            u = (u * 16) + this._hexVal(hc);
           }
           ch = String.fromCharCode(u);
           i += 4;
@@ -223,7 +227,7 @@ class Lexer {
           else if (esc === 118) { items.push(11); }
           else if (esc === 120) {
             if (j + 2 >= len || !this._isHexDigit(src.charCodeAt(j + 1)) || !this._isHexDigit(src.charCodeAt(j + 2))) return null;
-            items.push((this._hexVal(src.charCodeAt(j + 1)) << 4) | this._hexVal(src.charCodeAt(j + 2)));
+            items.push((this._hexVal(src.charCodeAt(j + 1)) * 16) + this._hexVal(src.charCodeAt(j + 2)));
             j += 2;
           } else if (esc === 117) {
             if (j + 4 >= len || src.charCodeAt(j + 1) === 123) return null;
@@ -231,7 +235,7 @@ class Lexer {
             for (let m = 1; m <= 4; m++) {
               const hc = src.charCodeAt(j + m);
               if (!this._isHexDigit(hc)) return null;
-              u = (u << 4) | this._hexVal(hc);
+              u = (u * 16) + this._hexVal(hc);
             }
             if (u >= 128) return null;
             items.push(u);
@@ -299,7 +303,7 @@ class Lexer {
       else if (esc === 118) chCode = 11;
       else if (esc === 120) {
         if (len < 5 || !this._isHexDigit(src.charCodeAt(3)) || !this._isHexDigit(src.charCodeAt(4))) return null;
-        chCode = (this._hexVal(src.charCodeAt(3)) << 4) | this._hexVal(src.charCodeAt(4));
+        chCode = (this._hexVal(src.charCodeAt(3)) * 16) + this._hexVal(src.charCodeAt(4));
         nextIdx = 5;
       } else if (esc === 117) {
         if (len < 7 || src.charCodeAt(3) === 123) return null;
@@ -307,7 +311,7 @@ class Lexer {
         for (let m = 3; m <= 6; m++) {
           const hc = src.charCodeAt(m);
           if (!this._isHexDigit(hc)) return null;
-          u = (u << 4) | this._hexVal(hc);
+          u = (u * 16) + this._hexVal(hc);
         }
         chCode = u;
         nextIdx = 7;
@@ -370,8 +374,11 @@ class Lexer {
     this._firstCharBuckets = buckets;
 
     const wsCodes = [32, 9, 10, 13];
-    const wsBits = [1, 2, 4, 8];
-    let wsMask = 0;
+    let hasPureWs = false;
+    this._wsSpace = false;
+    this._wsTab = false;
+    this._wsLf = false;
+    this._wsCr = false;
     for (let w = 0; w < 4; w++) {
       const code = wsCodes[w];
       const bucket = buckets[code];
@@ -389,11 +396,15 @@ class Lexer {
           }
         }
         if (allSkip && anyMatches) {
-          wsMask |= wsBits[w];
+          hasPureWs = true;
+          if (w === 0) this._wsSpace = true;
+          else if (w === 1) this._wsTab = true;
+          else if (w === 2) this._wsLf = true;
+          else if (w === 3) this._wsCr = true;
         }
       }
     }
-    this._pureWsMask = wsMask;
+    this._hasPureWs = hasPureWs;
 
     let hasParenComment = false;
     const b40 = buckets[40];
@@ -423,7 +434,11 @@ class Lexer {
     const input = String(chunk || '');
     const len = input.length;
     let pos = 0;
-    const wsMask = this._pureWsMask;
+    const hasPureWs = this._hasPureWs;
+    const wsSpace = this._wsSpace;
+    const wsTab = this._wsTab;
+    const wsLf = this._wsLf;
+    const wsCr = this._wsCr;
     const buckets = this._firstCharBuckets;
     const isGenericNameType = (type) => (
       type === 'Name' || type === 'NameChar' || type === 'NameStartChar'
@@ -432,21 +447,21 @@ class Lexer {
     while (pos < len) {
       let ch = input.charCodeAt(pos);
 
-      if (this.charClassDepth === 0 && wsMask !== 0) {
+      if (this.charClassDepth === 0 && hasPureWs) {
         if (
-          (ch === 32 && (wsMask & 1)) ||
-          (ch === 9 && (wsMask & 2)) ||
-          (ch === 10 && (wsMask & 4)) ||
-          (ch === 13 && (wsMask & 8))
+          (ch === 32 && wsSpace) ||
+          (ch === 9 && wsTab) ||
+          (ch === 10 && wsLf) ||
+          (ch === 13 && wsCr)
         ) {
           pos++;
           while (pos < len) {
             ch = input.charCodeAt(pos);
             if (
-              (ch === 32 && (wsMask & 1)) ||
-              (ch === 9 && (wsMask & 2)) ||
-              (ch === 10 && (wsMask & 4)) ||
-              (ch === 13 && (wsMask & 8))
+              (ch === 32 && wsSpace) ||
+              (ch === 9 && wsTab) ||
+              (ch === 10 && wsLf) ||
+              (ch === 13 && wsCr)
             ) {
               pos++;
             } else {
