@@ -635,7 +635,7 @@ module.exports = {
               }
             }
 
-            candidates.push({ pattern: effectivePattern, length: effectiveLen });
+            candidates.push({ pattern: effectivePattern, matchLen: effectiveLen });
             if (!bestPattern
                 || effectiveLen > bestLen
                 || (effectiveLen === bestLen && effectivePattern.skip && !bestPattern.skip)
@@ -662,14 +662,14 @@ module.exports = {
           const c = candidates[ci];
           const t = c.pattern.type;
           if (t === 'CharCodeRange' || t === 'CharRange' || t === 'CharCode' || t === 'Char' || t === 'TOKEN__5D_') {
-            if (!localBest || c.length > localBest.length) {
+            if (!localBest || c.matchLen > localBest.matchLen) {
               localBest = c;
             }
           }
         }
         if (localBest) {
           bestPattern = localBest.pattern;
-          bestLen = localBest.length;
+          bestLen = localBest.matchLen;
         }
       }
 
@@ -678,14 +678,14 @@ module.exports = {
         for (let ci = 0; ci < candidates.length; ci++) {
           const c = candidates[ci];
           if (c.pattern.skip) {
-            if (!localBest || c.length > localBest.length) {
+            if (!localBest || c.matchLen > localBest.matchLen) {
               localBest = c;
             }
           }
         }
         if (localBest) {
           bestPattern = localBest.pattern;
-          bestLen = localBest.length;
+          bestLen = localBest.matchLen;
         }
       }
 
